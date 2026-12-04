@@ -558,7 +558,7 @@ class TestArrayCoordinatesSerialization(object):
         c = ArrayCoordinates1d([0, 1, 2], name="lat")
         d = c.definition
         assert isinstance(d, dict)
-        assert set(d.keys()) == {"values", "name"}
+        assert set(d.keys()) == {"values", "dtype", "name"}
         json.dumps(d, cls=podpac.core.utils.JSONEncoder)  # test serializable
         c2 = ArrayCoordinates1d.from_definition(d)  # test from_definition
         assert c2 == c
@@ -567,17 +567,40 @@ class TestArrayCoordinatesSerialization(object):
         c = ArrayCoordinates1d(["2018-01-01", "2018-01-02"])
         d = c.definition
         assert isinstance(d, dict)
-        assert set(d.keys()) == {"values"}
+        assert set(d.keys()) == {"values", "dtype"}
         json.dumps(d, cls=podpac.core.utils.JSONEncoder)  # test serializable
         c2 = ArrayCoordinates1d.from_definition(d)  # test from_definition
         assert c2 == c
+
+    def assert_json_round_trip(self, values, dtype):
+        c = ArrayCoordinates1d(np.array(values, dtype=dtype))
+        d = json.loads(json.dumps(c.definition, cls=podpac.core.utils.JSONEncoder))
+        c2 = ArrayCoordinates1d.from_definition(d)
+        assert c2.coordinates.dtype == np.dtype(dtype)
+        assert_equal(c2.coordinates, c.coordinates)
+
+    def test_definition_float(self):
+        self.assert_json_round_trip([1, 2], "float64")
+        self.assert_json_round_trip([], "float64")
+
+    def test_definition_datetime(self):
+        self.assert_json_round_trip(["2018-01-01"], "datetime64[ns]")
+        self.assert_json_round_trip([], "datetime64[ms]")
+
+    def test_definition_timedelta(self):
+        self.assert_json_round_trip([1, 2], "timedelta64[h]")
+        self.assert_json_round_trip([], "timedelta64[h]")
+
+    def test_definition_dtype_mismatch(self):
+        with pytest.raises(ValueError, match="do not match dtype"):
+            ArrayCoordinates1d.from_definition({"values": [0, 1], "dtype": "datetime64[ms]"})
 
     def test_definition_shaped(self):
         # numerical
         c = ArrayCoordinates1d([[0, 1, 2], [3, 4, 5]], name="lat")
         d = c.definition
         assert isinstance(d, dict)
-        assert set(d.keys()) == {"values", "name"}
+        assert set(d.keys()) == {"values", "dtype", "name"}
         json.dumps(d, cls=podpac.core.utils.JSONEncoder)  # test serializable
         c2 = ArrayCoordinates1d.from_definition(d)  # test from_definition
         assert c2 == c
@@ -586,7 +609,7 @@ class TestArrayCoordinatesSerialization(object):
         c = ArrayCoordinates1d([["2018-01-01", "2018-01-02"], ["2018-01-03", "2018-01-04"]])
         d = c.definition
         assert isinstance(d, dict)
-        assert set(d.keys()) == {"values"}
+        assert set(d.keys()) == {"values", "dtype"}
         json.dumps(d, cls=podpac.core.utils.JSONEncoder)  # test serializable
         c2 = ArrayCoordinates1d.from_definition(d)  # test from_definition
         assert c2 == c
