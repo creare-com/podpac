@@ -137,6 +137,13 @@ class ArrayCoordinates1d(Coordinates1d):
                 "name": "lat"
             })
 
+        The definition may also contain the numpy dtype, which is applied after parsing the values::
+
+            c = ArrayCoordinates1d.from_definition({
+                "values": ["2018-01-01"],
+                "dtype": "datetime64[ns]"
+            })
+
         Arguments
         ---------
         d : dict
@@ -156,7 +163,13 @@ class ArrayCoordinates1d(Coordinates1d):
             raise ValueError('ArrayCoordinates1d definition requires "values" property')
 
         coordinates = d["values"]
-        kwargs = {k: v for k, v in d.items() if k != "values"}
+        if "dtype" in d:
+            coordinates = make_coord_array(coordinates)
+            dtype = np.dtype(d["dtype"])
+            if coordinates.size and coordinates.dtype.kind != dtype.kind:
+                raise ValueError("Coordinate values (%s) do not match dtype '%s'" % (coordinates.dtype, dtype))
+            coordinates = coordinates.astype(dtype)
+        kwargs = {k: v for k, v in d.items() if k not in ["values", "dtype"]}
         return cls(coordinates, **kwargs)
 
     def copy(self):
@@ -358,6 +371,7 @@ class ArrayCoordinates1d(Coordinates1d):
     def _get_definition(self, full=True):
         d = OrderedDict()
         d["values"] = self.coordinates
+        d["dtype"] = str(self.coordinates.dtype)
         d.update(self._full_properties if full else self.properties)
         return d
 
