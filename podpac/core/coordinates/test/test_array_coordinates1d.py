@@ -580,6 +580,7 @@ class TestArrayCoordinatesSerialization(object):
             (["2018-01-01"], "datetime64[ns]"),
             ([], "datetime64[ns]"),
             ([1, 2], "timedelta64[h]"),
+            (["1,h", "2,h"], "timedelta64[h]"),
             ([], "timedelta64[h]"),
         ],
     )
@@ -593,7 +594,7 @@ class TestArrayCoordinatesSerialization(object):
         dtype : str
             The data type of the coordinate values.
         """
-        c = ArrayCoordinates1d(np.array(values, dtype=dtype))
+        c = ArrayCoordinates1d(make_coord_array(values).astype(dtype))
         d = json.loads(json.dumps(c.definition, cls=podpac.core.utils.JSONEncoder))
         c2 = ArrayCoordinates1d.from_definition(d)
         assert c2.coordinates.dtype == np.dtype(dtype)

@@ -164,6 +164,7 @@ class ArrayCoordinates1d(Coordinates1d):
 
         coordinates = d["values"]
         if "dtype" in d:
+            # parses custom values (e.g. "1,h") before casting
             coordinates = make_coord_array(coordinates)
             dtype = np.dtype(d["dtype"])
             if coordinates.size and coordinates.dtype.kind != dtype.kind:
