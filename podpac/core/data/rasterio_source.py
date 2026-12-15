@@ -46,6 +46,8 @@ class Rasterio(S3Mixin, BaseFileSource):
         median resolution in the request.
     prefer_overviews_closest: bool, optional
         Default is False. If True, will find the closest overview instead of the closest
+    overview_epsilon: float, optional
+        Default is 1e-6. The allowable difference in reduction for an overview level to still be selected.
 
     See Also
     --------
@@ -60,6 +62,7 @@ class Rasterio(S3Mixin, BaseFileSource):
     prefer_overviews = tl.Bool(False).tag(attr=True)
     prefer_overviews_closest = tl.Bool(False).tag(attr=True)
     coordinate_index_type = tl.Unicode("slice")
+    overview_epsilon = tl.Float(default_value=1e-6).tag(attr=True)
     _overview_grids: "tl.Dict[int, Coordinates]" = tl.Dict()  # overview grids read so far, keyed by level
 
     @cached_property
@@ -237,18 +240,17 @@ class Rasterio(S3Mixin, BaseFileSource):
                 reduction_factor = 0
                 break
             # median ignores outliers due to fine steps near the poles in web mercator or gaps between clustered points
-            min_delta = np.median(np.diff(values))
-            reduction_factor = min(reduction_factor, np.abs(min_delta / self.coordinates[c].step))
+            median_delta = np.median(np.diff(values))
+            reduction_factor = min(reduction_factor, np.abs(median_delta / self.coordinates[c].step))
 
         # Find the overview that's closest to this reduction factor
-        eps = 1e-6  # allowable epsilon for an overview to be chosen
-        if (reduction_factor < 2 - eps) or (len(self.overviews) == 0):
+        if (reduction_factor < 2 - self.overview_epsilon) or (len(self.overviews) == 0):
             return None
         diffs = reduction_factor - np.array(self.overviews)
         if self.prefer_overviews_closest:
             diffs = np.abs(diffs)
         else:
-            diffs[diffs < -eps] = np.inf
+            diffs[diffs < -self.overview_epsilon] = np.inf
         return int(np.argmin(diffs))
 
     # -------------------------------------------------------------------------
