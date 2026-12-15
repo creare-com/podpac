@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.1.1
+
+### Bug Fixes
+* Added `six` to the core package dependencies.
+
 ## 4.1.0
 
 ### Features
