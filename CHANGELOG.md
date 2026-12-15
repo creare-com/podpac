@@ -1,4 +1,17 @@
 # Changelog
+
+## 4.1.0
+
+### Features
+* `Rasterio` nodes with `prefer_overviews=True` now use windowed reads on the already-open dataset instead of opening a new dataset for the overview on every request. Overviews are chosen based on median step (previously smallest).
+
+### Bug Fixes
+* Fixed `Rasterio` S3 sources freezing credentials on dataset open by letting GDAL handle credentials directly.
+* Added `dtype` to `ArrayCoordinates1d` definitions, so empty coordinates keep their data type through `definition`/`from_definition` round trips.
+
+### Maintenance
+* Replaced `lazy-import` dependency with an internal `podpac.core.lazy_loading` module.
+
 ## 4.0.6
 
 ### Features
