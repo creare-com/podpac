@@ -18,7 +18,7 @@ from collections import OrderedDict
 ##############
 MAJOR = 4
 MINOR = 1
-HOTFIX = 0
+HOTFIX = 1
 ##############
 
 
